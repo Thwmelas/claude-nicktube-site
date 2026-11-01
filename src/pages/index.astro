@@ -143,7 +143,7 @@ const photoQuality = 90;
           <input type="hidden" name="elapsed" value="">
 
           {turnstileSiteKey && (
-            <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-appearance="interaction-only" data-theme="light"></div>
+            <div class="turnstile-box"></div>
           )}
 
           <button class="submit-button" type="submit">Send</button>
@@ -215,9 +215,7 @@ const photoQuality = 90;
   </button>
 </div>
 
-{turnstileSiteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
-
-<script is:inline define:vars={{ email }}>
+<script is:inline define:vars={{ email, turnstileSiteKey }}>
 document.querySelectorAll('.menu-panel a').forEach(function(link) {
   link.addEventListener('click', function() {
     document.getElementById('menu-toggle').checked = false;
@@ -233,7 +231,50 @@ document.querySelectorAll('.menu-panel a').forEach(function(link) {
   var errorText = 'Something went wrong. Please email ' + email + ' directly.';
   var waitText = 'One moment, please, then press Send again.';
   var openedAt = Date.now();
-  var captcha = form.querySelector('.cf-turnstile');
+  var captcha = form.querySelector('.turnstile-box');
+  var widget = null;
+
+  // Cloudflare Turnstile: φορτώνει όταν ανοίγει η σελίδα Contact (όχι κρυφά με το άνοιγμα του
+  // site) και ξαναδοκιμάζει μόνο του αν ο έλεγχος αποτύχει ή λήξει, ώστε η φόρμα να μην
+  // κολλάει και να μη χρειάζεται refresh.
+  function contactOpen() {
+    return location.hash === '#contact-page';
+  }
+
+  function renderCaptcha() {
+    if (!captcha || widget !== null || !window.turnstile || !contactOpen()) return;
+    widget = window.turnstile.render(captcha, {
+      sitekey: turnstileSiteKey,
+      appearance: 'interaction-only',
+      theme: 'light',
+      'refresh-expired': 'auto',
+      'error-callback': function() {
+        setTimeout(function() { if (widget !== null) window.turnstile.reset(widget); }, 1500);
+        return true;
+      },
+    });
+  }
+
+  function loadCaptcha() {
+    if (!captcha || !contactOpen()) return;
+    if (window.turnstile) return renderCaptcha();
+    if (document.getElementById('turnstile-api')) return;
+    var script = document.createElement('script');
+    script.id = 'turnstile-api';
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = renderCaptcha;
+    // Αν δεν φορτώσει (π.χ. κακή σύνδεση), ξαναδοκιμάζει την επόμενη φορά που θα ανοίξει το Contact.
+    script.onerror = function() { script.remove(); };
+    document.head.appendChild(script);
+  }
+
+  function captchaToken() {
+    return widget !== null && window.turnstile ? window.turnstile.getResponse(widget) : '';
+  }
+
+  loadCaptcha();
+  window.addEventListener('hashchange', loadCaptcha);
 
   // Χωρίς JavaScript η φόρμα επιστρέφει εδώ με ?sent=1 ή ?error=1.
   var params = new URLSearchParams(location.search);
@@ -243,8 +284,10 @@ document.querySelectorAll('.menu-panel a').forEach(function(link) {
   form.addEventListener('submit', function(event) {
     event.preventDefault();
     // Ο έλεγχος του Turnstile γίνεται στο παρασκήνιο· αν δεν έχει τελειώσει ακόμα, περιμένουμε.
-    if (captcha && !form.querySelector('[name="cf-turnstile-response"]')?.value) {
+    if (captcha && !captchaToken()) {
       status.textContent = waitText;
+      if (widget === null) loadCaptcha();
+      else window.turnstile.reset(widget);
       return;
     }
     form.elements.elapsed.value = String(Date.now() - openedAt);
@@ -262,7 +305,7 @@ document.querySelectorAll('.menu-panel a').forEach(function(link) {
       .finally(function() {
         button.disabled = false;
         // Κάθε έλεγχος του Turnstile ισχύει για ένα μόνο μήνυμα.
-        if (captcha && window.turnstile) window.turnstile.reset(captcha);
+        if (widget !== null && window.turnstile) window.turnstile.reset(widget);
       });
   });
 })();
