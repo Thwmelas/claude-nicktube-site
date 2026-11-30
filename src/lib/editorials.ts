@@ -6,8 +6,17 @@ import type { ImageMetadata } from 'astro';
 // Εξώφυλλο στην αρχική είναι η πρώτη φωτογραφία (π.χ. 00.jpg ή 01.jpg), εκτός αν το
 // editorial.json ορίζει άλλη με το "cover".
 
-export const categories = ['covers', 'editorials'] as const;
-export type Category = (typeof categories)[number];
+// Οι κατηγορίες της σελίδας Magazines, με τη σειρά που εμφανίζονται, και ο τίτλος της καθεμιάς.
+export const categoryLabels = {
+  covers: 'Covers',
+  editorials: 'Editorials',
+  'still-life': 'Still Life',
+  madwalk: 'Madwalk',
+  'spotify-cover': 'Spotify Cover',
+  'e-shop': 'E-Shop',
+} as const;
+export type Category = keyof typeof categoryLabels;
+export const categories = Object.keys(categoryLabels) as Category[];
 
 type EditorialInfo = {
   title: string;
@@ -18,6 +27,7 @@ type EditorialInfo = {
   note?: string;
   text?: string;
   order?: number;
+  home?: boolean;
   category?: Category;
   magazineOrder?: number;
 };
@@ -31,6 +41,7 @@ export type Editorial = {
   note?: string;
   text?: string;
   order: number;
+  home: boolean;
   category: Category;
   magazineOrder: number;
   cover: ImageMetadata;
@@ -71,7 +82,7 @@ export function getEditorials(): Editorial[] {
       const category = info.category ?? 'editorials';
       if (!categories.includes(category)) {
         throw new Error(
-          `src/editorials/${slug}/editorial.json: το "category" πρέπει να είναι ${categories.map((c) => `"${c}"`).join(' ή ')}.`,
+          `src/editorials/${slug}/editorial.json: το "category" πρέπει να είναι ένα από: ${categories.map((c) => `"${c}"`).join(', ')}.`,
         );
       }
 
@@ -84,6 +95,7 @@ export function getEditorials(): Editorial[] {
         note: info.note,
         text: info.text,
         order: info.order ?? Number.MAX_SAFE_INTEGER,
+        home: info.home ?? true,
         category,
         magazineOrder: info.magazineOrder ?? Number.MAX_SAFE_INTEGER,
         cover: images[coverPath],

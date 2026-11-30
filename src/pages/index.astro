@@ -1,13 +1,15 @@
 ---
 import { Image } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
-import { getEditorials, inCategory } from '../lib/editorials';
+import { categories, categoryLabels, getEditorials, inCategory } from '../lib/editorials';
 
 const editorials = getEditorials();
-const magazineSections = [
-  { label: 'Covers', items: inCategory(editorials, 'covers') },
-  { label: 'Editorials', items: inCategory(editorials, 'editorials') },
-];
+// Στην αρχική μπαίνουν μόνο όσα δεν έχουν "home": false στο editorial.json.
+const homeEditorials = editorials.filter((e) => e.home);
+// Μια κατηγορία χωρίς δουλειές δεν εμφανίζεται στο Magazines.
+const magazineSections = categories
+  .map((category) => ({ label: categoryLabels[category], items: inCategory(editorials, category) }))
+  .filter((section) => section.items.length > 0);
 const instagram = 'https://www.instagram.com/nickospanagiotopoulos';
 const email = 'nickofow@gmail.com';
 
@@ -48,7 +50,7 @@ const photoQuality = 90;
 
 <main>
   <div class="covers">
-    {editorials.map((e) => (
+    {homeEditorials.map((e) => (
       <a class="preview" href={`#editorial-${e.slug}`} aria-label={`Open ${e.title} editorial`}>
         <Image
           src={e.cover}
