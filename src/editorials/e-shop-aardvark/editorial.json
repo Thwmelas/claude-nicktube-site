@@ -1,7 +1,10 @@
 {
-  "title": "E-Shop – Aardvark",
-  "description": "E-shop photography for Aardvark",
-  "magazine": "Aardvark",
+  "title": "Aardvark – E-Shop",
+  "description": "E-Shop for Aardvark",
+  "magazine": "E-Shop",
+  "models": "Akyllas Mourikis & Giorgos Tokmetzidis",
+  "note": "E-Shop for Aardvark clothing brand. Starring Akyllas Mourikis and Giorgos Tokmetzidis.",
+  "text": "Founded in 1989, aardvark is a Greek clothing brand dedicated to quality, comfort and timeless design. Using primarily 100% cotton and organic materials, alongside non-toxic, skin-friendly dyes, the brand creates durable garments with a focus on simplicity and sustainability. Each piece is crafted in Greece by experienced local artisans, ensuring exceptional quality and attention to detail at every stage of production.",
   "order": 15,
   "category": "e-shop",
   "magazineOrder": 1
