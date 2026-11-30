@@ -11,6 +11,15 @@ const magazineSections = categories
   .map((category) => ({ label: categoryLabels[category], items: inCategory(editorials, category) }))
   .filter((section) => section.items.length > 0);
 const instagram = 'https://www.instagram.com/nickospanagiotopoulos';
+
+// Τα @username στα κείμενα των editorials γίνονται links στο αντίστοιχο Instagram.
+// Μια τελεία στο τέλος (π.χ. «@kidroomenterprises.») μένει έξω από το link.
+const handlePattern = /@([A-Za-z0-9_](?:[A-Za-z0-9_.]*[A-Za-z0-9_])?)/g;
+function withHandles(line: string) {
+  return line.split(handlePattern).map((part, i) =>
+    i % 2 === 1 ? { handle: part, href: `https://www.instagram.com/${part}/` } : { text: part },
+  );
+}
 const email = 'nickofow@gmail.com';
 
 // Cloudflare Turnstile (προστασία της φόρμας από bots). Το site key είναι δημόσιο και μπαίνει
@@ -181,11 +190,11 @@ const photoQuality = 90;
 
     <div class="editorial-body">
       {e.models && <p class="editorial-models">{e.models}</p>}
-      {e.note && <p class="editorial-note">{e.note.split('\n').map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>}
+      {e.note && <p class="editorial-note">{e.note.split('\n').map((line, i) => <>{i > 0 && <br />}{withHandles(line).map((p) => p.handle ? <a class="handle" href={p.href} target="_blank" rel="noopener">@{p.handle}</a> : p.text)}</>)}</p>}
       {e.text && (
         <div class="editorial-text">
           {e.text.split(/\n\s*\n/).map((paragraph) => (
-            <p>{paragraph.split('\n').map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>
+            <p>{paragraph.split('\n').map((line, i) => <>{i > 0 && <br />}{withHandles(line).map((p) => p.handle ? <a class="handle" href={p.href} target="_blank" rel="noopener">@{p.handle}</a> : p.text)}</>)}</p>
           ))}
         </div>
       )}
@@ -669,6 +678,14 @@ document.querySelectorAll('.covers .preview').forEach(function(cover) {
     letter-spacing: .02em;
     line-height: 1.5;
     color: var(--text);
+  }
+
+  .editorial-note .handle,
+  .editorial-text .handle {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
   }
 
   .editorial-text {
