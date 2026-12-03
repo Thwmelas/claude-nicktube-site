@@ -52,6 +52,7 @@ src/
   layouts/Layout.astro    <head> και <body>
   pages/index.astro       η σελίδα (μενού, αρχική, Magazines, Contact, γκαλερί)
   styles/global.css       τα κοινά στυλ του site
+public/                   favicon (εικονίδιο στο tab του browser) και apple-touch-icon
 worker/index.js           σερβίρει το site στο Cloudflare και στέλνει τα email της φόρμας
 ```
 
